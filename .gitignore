@@ -37,3 +37,8 @@ Thumbs.db
 # Temp files
 *.tmp
 .temp/
+
+# AI tools (Claude, etc)
+.claude/
+tmpclaude-*
+.cursor/
