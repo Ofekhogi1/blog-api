@@ -9,7 +9,6 @@ describe('Comment Integration Tests', () => {
   let postId: string;
   let commentId: string;
   let otherUserToken: string;
-  let otherUserId: string;
 
   beforeAll(async () => {
     const registerResponse = await request(app)
@@ -32,7 +31,6 @@ describe('Comment Integration Tests', () => {
       });
 
     otherUserToken = otherUserResponse.body.data.accessToken;
-    otherUserId = otherUserResponse.body.data.user._id;
 
     const postResponse = await request(app)
       .post('/api/posts')

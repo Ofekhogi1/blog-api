@@ -53,7 +53,7 @@ export const createApp = (): Application => {
   app.use('/api/comments', commentRoutes);
 
   // 404 handler
-  app.use((req: Request, res: Response) => {
+  app.use((_req: Request, res: Response) => {
     res.status(404).json({
       success: false,
       error: 'Route not found'

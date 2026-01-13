@@ -2,7 +2,6 @@ import { AuthService } from '../../../services/auth.service';
 import { User } from '../../../models/User.model';
 import { hashPassword } from '../../../utils/password.util';
 import { AppError } from '../../../utils/error.util';
-import { StatusCodes } from 'http-status-codes';
 
 describe('AuthService', () => {
   let authService: AuthService;
