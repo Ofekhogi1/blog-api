@@ -49,7 +49,7 @@ export class PostController {
    */
   async getById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const post = await postService.getPostById(req.params.id);
+      const post = await postService.getPostById(req.params.id as string);
 
       res.status(StatusCodes.OK).json({
         success: true,
@@ -67,7 +67,7 @@ export class PostController {
   async update(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const post = await postService.updatePost(
-        req.params.id,
+        req.params.id as string,
         req.user!.userId,
         req.body
       );
@@ -87,7 +87,7 @@ export class PostController {
    */
   async delete(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      await postService.deletePost(req.params.id, req.user!.userId);
+      await postService.deletePost(req.params.id as string, req.user!.userId);
 
       res.status(StatusCodes.NO_CONTENT).send();
     } catch (error) {

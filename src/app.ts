@@ -19,7 +19,7 @@ export const createApp = (): Application => {
   app.use(express.urlencoded({ extended: true }));
 
   // Health check endpoint
-  app.get('/health', (req: Request, res: Response) => {
+  app.get('/health', (_req: Request, res: Response) => {
     res.status(200).json({
       status: 'ok',
       timestamp: new Date().toISOString(),
@@ -28,7 +28,7 @@ export const createApp = (): Application => {
   });
 
   // Root endpoint
-  app.get('/', (req: Request, res: Response) => {
+  app.get('/', (_req: Request, res: Response) => {
     res.status(200).json({
       message: 'Blog API',
       version: '1.0.0',

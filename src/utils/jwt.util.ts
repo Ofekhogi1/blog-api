@@ -16,11 +16,9 @@ export const generateAccessToken = (payload: TokenPayload): string => {
     throw new Error('JWT_ACCESS_SECRET is not defined in environment variables');
   }
 
-  return jwt.sign(
-    payload,
-    secret,
-    { expiresIn: process.env.JWT_ACCESS_EXPIRATION || '15m' }
-  );
+  return jwt.sign(payload, secret, {
+    expiresIn: (process.env.JWT_ACCESS_EXPIRATION || '15m') as any
+  });
 };
 
 /**
@@ -34,11 +32,9 @@ export const generateRefreshToken = (payload: TokenPayload): string => {
     throw new Error('JWT_REFRESH_SECRET is not defined in environment variables');
   }
 
-  return jwt.sign(
-    payload,
-    secret,
-    { expiresIn: process.env.JWT_REFRESH_EXPIRATION || '7d' }
-  );
+  return jwt.sign(payload, secret, {
+    expiresIn: (process.env.JWT_REFRESH_EXPIRATION || '7d') as any
+  });
 };
 
 /**

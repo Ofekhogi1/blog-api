@@ -31,7 +31,7 @@ export class UserController {
    */
   async getById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const user = await userService.getUserById(req.params.id);
+      const user = await userService.getUserById(req.params.id as string);
 
       res.status(StatusCodes.OK).json({
         success: true,
@@ -48,7 +48,7 @@ export class UserController {
    */
   async update(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const user = await userService.updateUser(req.params.id, req.body);
+      const user = await userService.updateUser(req.params.id as string, req.body);
 
       res.status(StatusCodes.OK).json({
         success: true,
@@ -65,7 +65,7 @@ export class UserController {
    */
   async delete(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      await userService.deleteUser(req.params.id);
+      await userService.deleteUser(req.params.id as string);
 
       res.status(StatusCodes.NO_CONTENT).send();
     } catch (error) {

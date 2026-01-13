@@ -144,6 +144,9 @@ describe('AuthService', () => {
       const registerResult = await authService.register(userData);
       const refreshToken = registerResult.refreshToken;
 
+      // Wait 1 second to ensure different iat claim
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
       const result = await authService.refresh(refreshToken);
 
       expect(result.accessToken).toBeDefined();

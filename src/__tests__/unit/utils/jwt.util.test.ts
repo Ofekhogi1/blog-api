@@ -15,8 +15,10 @@ describe('JWT Utility', () => {
       expect(token.split('.')).toHaveLength(3); // JWT format: header.payload.signature
     });
 
-    it('should generate different tokens for same payload', () => {
+    it('should generate different tokens for same payload', async () => {
       const token1 = generateAccessToken(mockPayload);
+      // Wait 1 second to ensure different iat claim
+      await new Promise(resolve => setTimeout(resolve, 1000));
       const token2 = generateAccessToken(mockPayload);
 
       // Tokens will be different due to different iat (issued at) claims
@@ -33,8 +35,10 @@ describe('JWT Utility', () => {
       expect(token.split('.')).toHaveLength(3);
     });
 
-    it('should generate different refresh tokens for same payload', () => {
+    it('should generate different refresh tokens for same payload', async () => {
       const token1 = generateRefreshToken(mockPayload);
+      // Wait 1 second to ensure different iat claim
+      await new Promise(resolve => setTimeout(resolve, 1000));
       const token2 = generateRefreshToken(mockPayload);
 
       expect(token1).not.toBe(token2);

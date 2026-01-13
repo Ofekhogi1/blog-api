@@ -10,7 +10,7 @@ import { StatusCodes } from 'http-status-codes';
  */
 export const authenticate = async (
   req: Request,
-  res: Response,
+  _res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {

@@ -1,43 +1,37 @@
 import request from 'supertest';
-import { app } from '../../app';
-import { StatusCodes } from 'http-status-codes';
-import { Post } from '../../models/Post.model';
+import { createApp } from '../../app';
+import { Application } from 'express';
 
 describe('Comment Integration Tests', () => {
+  let app: Application;
   let accessToken: string;
   let userId: string;
   let postId: string;
-  let commentId: string;
-  let otherUserToken: string;
 
-  beforeAll(async () => {
+  beforeAll(() => {
+    app = createApp();
+  });
+
+  beforeEach(async () => {
+    // Register and login a user
     const registerResponse = await request(app)
       .post('/api/auth/register')
       .send({
-        username: 'commentauthor',
-        email: 'commentauthor@example.com',
+        username: 'commenter',
+        email: 'commenter@example.com',
         password: 'password123'
       });
 
     accessToken = registerResponse.body.data.accessToken;
     userId = registerResponse.body.data.user._id;
 
-    const otherUserResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'othercommentuser',
-        email: 'othercomment@example.com',
-        password: 'password123'
-      });
-
-    otherUserToken = otherUserResponse.body.data.accessToken;
-
+    // Create a post
     const postResponse = await request(app)
       .post('/api/posts')
       .set('Authorization', `Bearer ${accessToken}`)
       .send({
-        title: 'Post for Comments',
-        content: 'This is a post to test comments'
+        title: 'Test Post for Comments',
+        content: 'This post will have comments'
       });
 
     postId = postResponse.body.data._id;
@@ -50,35 +44,33 @@ describe('Comment Integration Tests', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .send({
           text: 'This is a test comment',
-          post: postId
+          postId: postId
         });
 
-      expect(response.status).toBe(StatusCodes.CREATED);
+      expect(response.status).toBe(201);
       expect(response.body.success).toBe(true);
       expect(response.body.data.text).toBe('This is a test comment');
-
+      // Post might be populated as object or string
       const receivedPostId = typeof response.body.data.post === 'object'
         ? response.body.data.post._id
         : response.body.data.post;
       expect(receivedPostId).toBe(postId);
-
+      // Author might be populated as object or string
       const receivedAuthorId = typeof response.body.data.author === 'object'
         ? response.body.data.author._id
         : response.body.data.author;
       expect(receivedAuthorId).toBe(userId);
-
-      commentId = response.body.data._id;
     });
 
     it('should return 401 without authentication', async () => {
       const response = await request(app)
         .post('/api/comments')
         .send({
-          text: 'Unauthorized comment',
-          post: postId
+          text: 'This comment will fail',
+          postId: postId
         });
 
-      expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
+      expect(response.status).toBe(401);
     });
 
     it('should return 400 for invalid data', async () => {
@@ -86,11 +78,11 @@ describe('Comment Integration Tests', () => {
         .post('/api/comments')
         .set('Authorization', `Bearer ${accessToken}`)
         .send({
-          text: '',
-          post: postId
+          text: '', // Empty text
+          postId: postId
         });
 
-      expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+      expect(response.status).toBe(400);
     });
 
     it('should return 404 for non-existent post', async () => {
@@ -99,41 +91,64 @@ describe('Comment Integration Tests', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .send({
           text: 'Comment on non-existent post',
-          post: '507f1f77bcf86cd799439011'
+          postId: '507f1f77bcf86cd799439011'
         });
 
-      expect(response.status).toBe(StatusCodes.NOT_FOUND);
+      expect(response.status).toBe(404);
     });
   });
 
   describe('GET /api/comments/post/:postId', () => {
+    beforeEach(async () => {
+      // Create some comments
+      await request(app)
+        .post('/api/comments')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ text: 'First comment', postId: postId });
+
+      await request(app)
+        .post('/api/comments')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ text: 'Second comment', postId: postId });
+    });
+
     it('should get all comments for a post', async () => {
       const response = await request(app)
         .get(`/api/comments/post/${postId}`);
 
-      expect(response.status).toBe(StatusCodes.OK);
+      expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
-      expect(Array.isArray(response.body.data.comments)).toBe(true);
-      expect(response.body.data.total).toBeGreaterThan(0);
+      expect(response.body.data.comments).toHaveLength(2);
     });
 
     it('should support pagination', async () => {
       const response = await request(app)
         .get(`/api/comments/post/${postId}`)
-        .query({ page: 1, limit: 5 });
+        .query({ page: 1, limit: 1 });
 
-      expect(response.status).toBe(StatusCodes.OK);
-      expect(response.body.data.page).toBe(1);
-      expect(response.body.data.comments.length).toBeLessThanOrEqual(5);
+      expect(response.status).toBe(200);
+      expect(response.body.data.comments).toHaveLength(1);
+      expect(response.body.data.total).toBe(2);
     });
   });
 
   describe('GET /api/comments/:id', () => {
+    let commentId: string;
+
+    beforeEach(async () => {
+      const createResponse = await request(app)
+        .post('/api/comments')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ text: 'Test comment', postId: postId });
+
+      commentId = createResponse.body.data._id;
+    });
+
     it('should get comment by ID', async () => {
       const response = await request(app)
         .get(`/api/comments/${commentId}`);
 
-      expect(response.status).toBe(StatusCodes.OK);
+      expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(response.body.data._id).toBe(commentId);
     });
@@ -142,72 +157,105 @@ describe('Comment Integration Tests', () => {
       const response = await request(app)
         .get('/api/comments/507f1f77bcf86cd799439011');
 
-      expect(response.status).toBe(StatusCodes.NOT_FOUND);
+      expect(response.status).toBe(404);
     });
   });
 
   describe('PUT /api/comments/:id', () => {
+    let commentId: string;
+
+    beforeEach(async () => {
+      const createResponse = await request(app)
+        .post('/api/comments')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ text: 'Original comment', postId: postId });
+
+      commentId = createResponse.body.data._id;
+    });
+
     it('should update own comment', async () => {
       const response = await request(app)
         .put(`/api/comments/${commentId}`)
         .set('Authorization', `Bearer ${accessToken}`)
-        .send({
-          text: 'Updated comment text'
-        });
+        .send({ text: 'Updated comment text' });
 
-      expect(response.status).toBe(StatusCodes.OK);
+      expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(response.body.data.text).toBe('Updated comment text');
     });
 
     it('should return 403 when updating others comment', async () => {
-      const response = await request(app)
-        .put(`/api/comments/${commentId}`)
-        .set('Authorization', `Bearer ${otherUserToken}`)
+      // Create another user
+      const otherUserResponse = await request(app)
+        .post('/api/auth/register')
         .send({
-          text: 'Trying to update someone elses comment'
+          username: 'otheruser',
+          email: 'other@example.com',
+          password: 'password123'
         });
 
-      expect(response.status).toBe(StatusCodes.FORBIDDEN);
+      const otherToken = otherUserResponse.body.data.accessToken;
+
+      const response = await request(app)
+        .put(`/api/comments/${commentId}`)
+        .set('Authorization', `Bearer ${otherToken}`)
+        .send({ text: 'Trying to update' });
+
+      expect(response.status).toBe(403);
     });
 
     it('should return 401 without authentication', async () => {
       const response = await request(app)
         .put(`/api/comments/${commentId}`)
-        .send({
-          text: 'Unauthorized update'
-        });
+        .send({ text: 'Update without auth' });
 
-      expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
+      expect(response.status).toBe(401);
     });
   });
 
   describe('DELETE /api/comments/:id', () => {
-    it('should delete own comment', async () => {
-      const newCommentResponse = await request(app)
+    let commentId: string;
+
+    beforeEach(async () => {
+      const createResponse = await request(app)
         .post('/api/comments')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send({
-          text: 'Comment to be deleted',
-          post: postId
-        });
+        .send({ text: 'Comment to delete', postId: postId });
 
-      const newCommentId = newCommentResponse.body.data._id;
+      commentId = createResponse.body.data._id;
+    });
 
+    it('should delete own comment', async () => {
       const response = await request(app)
-        .delete(`/api/comments/${newCommentId}`)
+        .delete(`/api/comments/${commentId}`)
         .set('Authorization', `Bearer ${accessToken}`);
 
-      expect(response.status).toBe(StatusCodes.OK);
-      expect(response.body.success).toBe(true);
+      expect(response.status).toBe(204);
+
+      // Verify comment is deleted
+      const getResponse = await request(app)
+        .get(`/api/comments/${commentId}`);
+
+      expect(getResponse.status).toBe(404);
     });
 
     it('should return 403 when deleting others comment', async () => {
+      // Create another user
+      const otherUserResponse = await request(app)
+        .post('/api/auth/register')
+        .send({
+          username: 'otheruser2',
+          email: 'other2@example.com',
+          password: 'password123'
+        });
+
+      const otherToken = otherUserResponse.body.data.accessToken;
+
       const response = await request(app)
         .delete(`/api/comments/${commentId}`)
-        .set('Authorization', `Bearer ${otherUserToken}`);
+        .set('Authorization', `Bearer ${otherToken}`);
 
-      expect(response.status).toBe(StatusCodes.FORBIDDEN);
+      expect(response.status).toBe(403);
     });
   });
 });
